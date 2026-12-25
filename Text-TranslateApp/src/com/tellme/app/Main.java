@@ -30,9 +30,11 @@ public class Main extends Activity {
   status=text(l,"",14); output=text(l,"",18); output.setTextIsSelectable(true);
   Button clear=new Button(this); clear.setText("Clear"); l.addView(clear);
   clear.setOnClickListener(new View.OnClickListener(){public void onClick(View v){tts.stop(); input.setText(""); output.setText("");}});
+  Button news=new Button(this); news.setText("What's new"); l.addView(news);
+  news.setOnClickListener(new View.OnClickListener(){public void onClick(View v){alert("Version 0.04\n- Added this What's new history.\n\nVersion 0.03\n- Added Type in English / Speak in English options.\n- Added mic input and a Clear button.\n\nVersion 0.02\n- Added App info: creator, description, Android version.\n\nVersion 0.01\n- First release: English to Kannada, Telugu, Tamil or Malayalam, with Speak.");}});
   Button info=new Button(this); info.setText("App info"); l.addView(info);
-  info.setOnClickListener(new View.OnClickListener(){public void onClick(View v){alert("Created by: Ravishankar\n\nDescription: Tell Me translates typed or spoken English (up to 250 words) into Kannada, Telugu, Tamil or Malayalam and reads it aloud. Voice input uses your device speech service. Translation needs an internet connection, and your text is sent to the MyMemory translation service.\n\nWorks on: Android 6.0 (API 23) and above\n\nVersion 0.03");}});
-  text(l,"Version 0.03",12);
+  info.setOnClickListener(new View.OnClickListener(){public void onClick(View v){alert("Created by: Ravishankar\n\nDescription: Tell Me translates typed or spoken English (up to 250 words) into Kannada, Telugu, Tamil or Malayalam and reads it aloud. Voice input uses your device speech service. Translation needs an internet connection, and your text is sent to the MyMemory translation service.\n\nWorks on: Android 6.0 (API 23) and above\n\nVersion 0.04");}});
+  text(l,"Version 0.04",12);
   ScrollView s=new ScrollView(this); s.addView(l); setContentView(s);
   input.addTextChangedListener(new android.text.TextWatcher(){
    public void beforeTextChanged(CharSequence c,int a,int d,int e){}

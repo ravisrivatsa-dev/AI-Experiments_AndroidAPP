@@ -1,0 +1,12 @@
+Version 0.04
+- Added this What's new history.
+
+Version 0.03
+- Added Type in English / Speak in English options.
+- Added mic input and a Clear button.
+
+Version 0.02
+- Added App info: creator, description, Android version.
+
+Version 0.01
+- First release: English to Kannada, Telugu, Tamil or Malayalam, with Speak.
