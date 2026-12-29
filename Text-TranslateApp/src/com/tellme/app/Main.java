@@ -1,11 +1,14 @@
 package com.tellme.app;
 import android.app.*; import android.os.*; import android.view.*; import android.widget.*;
-import android.speech.tts.TextToSpeech; import android.content.Intent;
+import android.speech.tts.TextToSpeech; import android.speech.tts.Voice; import android.content.Intent;
 import java.io.*; import java.net.*; import java.util.*; import org.json.JSONObject;
 
 public class Main extends Activity {
- static final String[] NAMES={"Kannada","Telugu","Tamil","Malayalam"}, CODES={"kn","te","ta","ml"};
- EditText input; Spinner lang; TextView count,status,output; Button speak; TextToSpeech tts; boolean ready,dead;
+ static final String[] NAMES={"Kannada","Telugu","Tamil","Malayalam","French","Chinese (Simplified)","German"};
+ static final String[] CODES={"kn","te","ta","ml","fr","zh-CN","de"};
+ static final Locale[] LOCALES={new Locale("kn","IN"),new Locale("te","IN"),new Locale("ta","IN"),new Locale("ml","IN"),new Locale("fr","FR"),new Locale("zh","CN"),new Locale("de","DE")};
+ static final int MALE_VOICE=6,FEMALE_VOICE=7;
+ EditText input; Spinner lang; RadioGroup voice; TextView count,status,output; Button speak; TextToSpeech tts; boolean ready,dead;
 
  protected void onCreate(Bundle b){
   super.onCreate(b);
@@ -26,15 +29,21 @@ public class Main extends Activity {
   input=new EditText(this); input.setId(1); input.setHint("Type in English (up to 250 words)"); input.setMinLines(6); input.setGravity(Gravity.TOP); l.addView(input);
   count=text(l,"0 / 250 words",13);
   lang=new Spinner(this); lang.setId(2); lang.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,NAMES)); l.addView(lang);
+  text(l,"Speaking voice",14);
+  voice=new RadioGroup(this); voice.setOrientation(LinearLayout.HORIZONTAL);
+  RadioButton male=new RadioButton(this); male.setId(MALE_VOICE); male.setText("Male"); voice.addView(male);
+  RadioButton female=new RadioButton(this); female.setId(FEMALE_VOICE); female.setText("Female"); voice.addView(female);
+  voice.check(FEMALE_VOICE); l.addView(voice);
+  text(l,"Voice choice uses a matching voice installed in your speech engine.",12);
   speak=new Button(this); speak.setText("Speak"); l.addView(speak);
   status=text(l,"",14); output=text(l,"",18); output.setTextIsSelectable(true);
   Button clear=new Button(this); clear.setText("Clear"); l.addView(clear);
   clear.setOnClickListener(new View.OnClickListener(){public void onClick(View v){tts.stop(); input.setText(""); output.setText("");}});
   Button news=new Button(this); news.setText("What's new"); l.addView(news);
-  news.setOnClickListener(new View.OnClickListener(){public void onClick(View v){alert("Version 0.04\n- Added this What's new history.\n\nVersion 0.03\n- Added Type in English / Speak in English options.\n- Added mic input and a Clear button.\n\nVersion 0.02\n- Added App info: creator, description, Android version.\n\nVersion 0.01\n- First release: English to Kannada, Telugu, Tamil or Malayalam, with Speak.");}});
+  news.setOnClickListener(new View.OnClickListener(){public void onClick(View v){alert("Version 0.05\n- Added French, Simplified Chinese and German translation and speech.\n- Added Male and Female pitch options.\n\nVersion 0.04\n- Added this What's new history.\n\nVersion 0.03\n- Added Type in English / Speak in English options.\n- Added mic input and a Clear button.\n\nVersion 0.02\n- Added App info: creator, description, Android version.\n\nVersion 0.01\n- First release: English to Kannada, Telugu, Tamil or Malayalam, with Speak.");}});
   Button info=new Button(this); info.setText("App info"); l.addView(info);
-  info.setOnClickListener(new View.OnClickListener(){public void onClick(View v){alert("Created by: Ravishankar\n\nDescription: Tell Me translates typed or spoken English (up to 250 words) into Kannada, Telugu, Tamil or Malayalam and reads it aloud. Voice input uses your device speech service. Translation needs an internet connection, and your text is sent to the MyMemory translation service.\n\nWorks on: Android 6.0 (API 23) and above\n\nVersion 0.04");}});
-  text(l,"Version 0.04",12);
+  info.setOnClickListener(new View.OnClickListener(){public void onClick(View v){alert("Created by: Ravishankar\n\nDescription: Tell Me translates typed or spoken English (up to 250 words) into Kannada, Telugu, Tamil, Malayalam, French, Simplified Chinese or German and reads it aloud. Voice input uses your device speech service. Translation needs an internet connection, and your text is sent to the MyMemory translation service. Offline speech depends on installed voice and speech-recognition packs.\n\nWorks on: Android 6.0 (API 23) and above\n\nVersion 0.05");}});
+  text(l,"Version 0.05",12);
   ScrollView s=new ScrollView(this); s.addView(l); setContentView(s);
   input.addTextChangedListener(new android.text.TextWatcher(){
    public void beforeTextChanged(CharSequence c,int a,int d,int e){}
@@ -75,18 +84,38 @@ public class Main extends Activity {
    runOnUiThread(new Runnable(){public void run(){
     if(dead)return;
     speak.setEnabled(true); status.setText("");
-    if(out==null){alert("Translation failed. Check your internet connection and try again.\n\n"+fail);return;}
+    if(out==null){alert("Translation requires an internet connection. Check your connection and try again.\n\n"+fail);return;}
     output.setText(out); say(out,i);
    }});
   }}).start();
  }
  void say(String s,int i){
   if(!ready){alert("Text-to-speech is not available. Enable or install Speech Services by Google.");return;}
-  if(tts.setLanguage(new Locale(CODES[i],"IN"))<0){
+  if(tts.setLanguage(LOCALES[i])<0){
    new AlertDialog.Builder(this).setTitle("Voice missing").setMessage("Install the "+NAMES[i]+" voice, then press Speak again.")
     .setPositiveButton("Open settings",new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
      try{startActivity(new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA));}catch(Exception e){alert("Open Settings and search for Text-to-speech.");}
     }}).setNegativeButton("Cancel",null).show(); return;}
+  boolean male=voice.getCheckedRadioButtonId()==MALE_VOICE;
+  Voice selected=null; int bestLocaleMatch=-1;
+  Set<Voice> available=tts.getVoices();
+  if(available!=null)for(Voice candidate:available){
+   Locale candidateLocale=candidate.getLocale();
+   if(candidateLocale==null||!LOCALES[i].getLanguage().equalsIgnoreCase(candidateLocale.getLanguage()))continue;
+   String name=candidate.getName().toLowerCase(Locale.ROOT);
+   boolean matchesGender=male?!name.contains("female")&&name.contains("male"):name.contains("female");
+   if(!matchesGender)continue;
+   int localeMatch=LOCALES[i].equals(candidateLocale)?1:0;
+   if(localeMatch>bestLocaleMatch){selected=candidate;bestLocaleMatch=localeMatch;}
+  }
+  if(selected==null){
+   String gender=male?"male":"female";
+   new AlertDialog.Builder(this).setTitle("Voice unavailable").setMessage("No installed "+gender+" voice is available for "+NAMES[i]+". Install a matching voice in your speech engine, then try again.")
+    .setPositiveButton("Open settings",new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
+     try{startActivity(new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA));}catch(Exception e){alert("Open Settings and search for Text-to-speech.");}
+    }}).setNegativeButton("Cancel",null).show(); return;
+  }
+  if(tts.setVoice(selected)==TextToSpeech.ERROR){alert("The speech engine could not use the selected voice. Choose another installed voice or update your speech engine.");return;}
   tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"tellme");
  }
  // MyMemory accepts at most 500 bytes per request, so send small pieces.

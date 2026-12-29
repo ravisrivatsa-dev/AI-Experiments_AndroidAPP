@@ -1,1 +1,4 @@
 tellme.keystore
+.gradle/
+build/
+local.properties
