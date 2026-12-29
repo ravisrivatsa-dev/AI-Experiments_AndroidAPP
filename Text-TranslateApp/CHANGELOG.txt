@@ -1,3 +1,8 @@
+Version 0.05
+- Added French, Simplified Chinese and German translation and speech.
+- Added Male and Female pitch options for TTS.
+- Translation requires internet; offline speech depends on installed services.
+
 Version 0.04
 - Added this What's new history.
 
